@@ -94,6 +94,12 @@ button.ic[aria-pressed=true]{background:var(--acc);color:var(--on);border-color:
  #np.open .ctl{gap:20px}#np.open #pp{padding:18px}
  #np.open #nc{display:grid;place-items:center;position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:8px;min-width:44px;min-height:44px;border:0;background:transparent;padding:8px;color:var(--fg)}
 }
+.arl{display:flex;flex-direction:column;gap:4px}
+button.ar{display:flex;gap:12px;align-items:center;text-align:left;padding:8px;border:2px solid transparent;border-radius:12px;background:transparent;width:100%}
+button.ar[aria-checked=true]{background:var(--soft);border-color:var(--acc)}
+.ar .ph{width:56px;height:56px;border-radius:50%;object-fit:cover;flex:none;display:grid;place-items:center;font-weight:700;font-size:20px;color:#fff}
+.ar .tx2{min-width:0}.ar .tx2 b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gs{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px}.gs i{font-style:normal;font-size:11px;border:1px solid var(--line);border-radius:20px;padding:0 8px;color:var(--mut)}
 </style>
 <div class="wrap">
  <header><h1>Shuffle mejorado</h1><button id="out" hidden>Salir</button></header>
@@ -113,6 +119,7 @@ button.ic[aria-pressed=true]{background:var(--acc);color:var(--on);border-color:
     <div id="lart" class="col" hidden>
      <label>Artista<span class="r"><input type="text" id="aq" placeholder="Nombre del artista"><button id="as">Buscar</button></span></label>
      <select id="ar" aria-label="Artista encontrado" hidden></select>
+     <div id="arl" class="arl" role="radiogroup" aria-label="Artistas encontrados" hidden></div>
      <label class="chk"><input type="checkbox" id="nolive" checked>Sin versiones en vivo, remixes, acústicas ni karaoke</label>
      <label class="chk"><input type="checkbox" id="collab">Incluir colaboraciones (canciones donde sale como invitado)</label>
     </div>
@@ -588,9 +595,20 @@ const searchArtist=run(async()=>{
  say('Buscando…');
  const j=await api('/search?'+new URLSearchParams({type:'artist',q:n,limit:5}));
  const it=(j.artists?.items||[]).filter(Boolean);
- if(!it.length){$('ar').hidden=true;$('ar').replaceChildren();clearQ();return say('No encontré ese artista.')}
+ if(!it.length){$('arl').hidden=true;$('arl').replaceChildren();$('ar').replaceChildren();clearQ();return say('No encontré ese artista.')}
  $('ar').replaceChildren(...it.map(a=>{const o=new Option(a.name+(a.genres?.[0]?' · '+a.genres[0]:''),a.id);o.dataset.n=a.name;return o}));
- $('ar').hidden=false;say('');clearQ();
+
+ const pick=id=>{$('ar').value=id;for(const b of $('arl').children)b.setAttribute('aria-checked',b.dataset.id==id);$('ar').onchange()};
+ $('arl').replaceChildren(...it.map((a,i)=>{
+  const b=document.createElement('button');b.className='ar';b.dataset.id=a.id;b.setAttribute('role','radio');b.onclick=()=>pick(a.id);
+  const u=a.images?.at(-2)?.url||a.images?.at(-1)?.url;let ph;
+  if(u){ph=document.createElement('img');ph.src=u;ph.alt='';ph.onerror=()=>ph.replaceWith(ini(a))}else ph=ini(a);
+  const d=document.createElement('div');d.className='tx2';const nm=document.createElement('b');nm.textContent=a.name;d.append(nm);
+  if(a.genres?.length){const g=document.createElement('div');g.className='gs';for(const x of a.genres.slice(0,2)){const e=document.createElement('i');e.textContent=x;g.append(e)}d.append(g)}
+  b.append(ph,d);return b}));
+ function ini(a){const e=document.createElement('div');e.textContent=a.name.trim().slice(0,2).toUpperCase();let h=0;for(const c of a.name)h=(h*31+c.charCodeAt(0))%360;
+  e.style.background=`linear-gradient(135deg,hsl(${h} 45% 50%),hsl(${(h+40)%360} 45% 30%))`;e.className='ph';return e}
+ $('arl').hidden=false;say('');pick(it[0].id);
 });
 $('as').onclick=searchArtist;$('aq').onkeydown=e=>{if(e.key=='Enter')searchArtist()};
 $('reset').onclick=()=>{save('bag:'+bagKey(),[]);draw();say('Bolsa vacía.')};
