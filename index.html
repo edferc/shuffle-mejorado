@@ -134,6 +134,7 @@ async function api(path,opt={}){
  if(!r.ok)throw Error(r.status==429?'Spotify pide esperar un momento (429). Intenta en un minuto.':`Spotify respondió ${r.status} en ${path.split('?')[0]}: ${j?.error?.message||t}`);
  return j;
 }
+async function allTry(vars){let err;for(const v of vars){try{return await all(v)}catch(e){err=e;if(!/ 400 /.test(e.message))throw e}}throw err}
 async function all(path){const out=[];let p=path;while(p){const j=await api(p);out.push(...j.items);p=j.next&&j.next.replace('https://api.spotify.com/v1','')}return out}
 // ---- energía: la tuya > ReccoBeats > media ----
 const LV={1:.25,2:.55,3:.85};
@@ -348,13 +349,13 @@ async function loadArtist(id,name,nolive){
  const ck='art:'+id+':'+(nolive?1:0),c=load(ck,null);
  if(c&&Date.now()-c.t<6048e5)return c.songs;
  say('Buscando los álbumes de '+name+'…');
- let albs=(await all(`/artists/${id}/albums?include_groups=album,single&limit=50`)).filter(a=>a&&a.id&&!(nolive&&RXV.test(a.name)));
+ let albs=(await allTry([`/artists/${id}/albums?include_groups=album,single&limit=50`,`/artists/${id}/albums?include_groups=album,single&limit=10`,`/artists/${id}/albums?limit=10`,`/artists/${id}/albums`])).filter(a=>a&&a.id&&!(nolive&&RXV.test(a.name)));
  albs=[...albs.filter(a=>a.album_group!='single'),...albs.filter(a=>a.album_group=='single')].slice(0,150);
  const seen=new Set(),out=[];
  for(const[i,a]of albs.entries()){
   if(a.album_group=='single'&&seen.has(clean(a.name)))continue;
   say(`Leyendo la discografía de ${name}… ${i+1} de ${albs.length}`);
-  for(const t of await all(`/albums/${a.id}/tracks?limit=50`)){
+  for(const t of await allTry([`/albums/${a.id}/tracks?limit=50`,`/albums/${a.id}/tracks?limit=10`,`/albums/${a.id}/tracks`])){
    if(!(t&&t.type=='track'&&!t.is_local&&t.id&&t.artists?.some(x=>x.id==id)))continue;
    if(nolive&&RXV.test(t.name))continue;
    const k=clean(t.name);if(!k||seen.has(k))continue;
