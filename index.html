@@ -461,7 +461,7 @@ async function play(){
 }
 // ---- sonando ahora (y la bolsa: una canción entra cuando lleva 30 segundos) ----
 const IC={play:'<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',pause:'<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>'};
-let P={pos:0,dur:0,t:0,on:false},tintFor='',volDone=0;
+let P={pos:0,dur:0,t:0,on:false},tintFor='',volDone=0,volOff=0;
 const fmt=ms=>{const s=Math.max(0,Math.floor(ms/1e3));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function paint(){const pos=Math.min(P.dur||0,P.pos+(P.on?Date.now()-P.t:0));
  $('pi').style.width=(P.dur?pos/P.dur*100:0)+'%';$('te').textContent=fmt(pos);$('td').textContent=fmt(P.dur);
@@ -486,7 +486,7 @@ async function tick(){
  $('cv').hidden=!img;
  P={pos:j.progress_ms||0,dur:it.duration_ms||0,t:Date.now(),on:isPlaying};paint();
  {const tu=it.album?.images?.at(-2)?.url||img;if(tu!==tintFor)tint(tu)}
- if(!volDone){volDone=1;try{const d=(await api('/me/player'))?.device;$('volw').hidden=d?.volume_percent==null;if(d?.volume_percent!=null)$('vol').value=d.volume_percent}catch{}}
+ if(!volDone){volDone=1;try{const d=(await api('/me/player'))?.device;$('volw').hidden=volOff||d?.volume_percent==null;if(d?.volume_percent!=null)$('vol').value=d.volume_percent}catch{}}
  $('pp').innerHTML=isPlaying?IC.pause:IC.play;$('pp').setAttribute('aria-label',isPlaying?'Pausar':'Reproducir');
  for(const li of $('q').children)li.classList.toggle('on',li.dataset.id==curId);
  if(!q.length||!isPlaying||j.progress_ms<30000)return;
@@ -503,7 +503,7 @@ $('rd').onclick=run(async()=>{say('');await devices()});
 $('pp').onclick=run(async()=>{await api('/me/player/'+(isPlaying?'pause':'play'),{method:'PUT'});await sleep(500);await tick()});
 $('sk').onclick=e=>{const b=$('sk').getBoundingClientRect();if(P.dur)seekTo((e.clientX-b.left)/b.width*P.dur).catch(x=>say(x.message))};
 $('sk').onkeydown=e=>{if(e.key=='ArrowLeft'||e.key=='ArrowRight'){e.preventDefault();e.stopPropagation();const pos=P.pos+(P.on?Date.now()-P.t:0);seekTo(pos+(e.key=='ArrowRight'?5e3:-5e3)).catch(x=>say(x.message))}};
-let vt;$('vol').oninput=()=>{clearTimeout(vt);vt=setTimeout(()=>api('/me/player/volume?volume_percent='+$('vol').value,{method:'PUT'}).catch(x=>say(x.message)),250)};
+let vt;$('vol').oninput=()=>{clearTimeout(vt);vt=setTimeout(()=>api('/me/player/volume?volume_percent='+$('vol').value,{method:'PUT'}).catch(x=>{if(/ 40[34] /.test(x.message)){$('volw').hidden=true;volOff=1;say('Este dispositivo no deja cambiar el volumen desde aquí. Usa el volumen del propio dispositivo.')}else say(x.message)}),250)};
 document.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey||$('np').hidden||e.target.closest('input,select,textarea,button,[role=slider]'))return;
  if(e.key==' '){e.preventDefault();$('pp').click()}else if(e.key=='ArrowRight'){$('nx').click()}else if(e.key=='ArrowLeft'){$('pv').click()}});
