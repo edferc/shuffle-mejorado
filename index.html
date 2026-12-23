@@ -63,8 +63,7 @@ button.ic[aria-pressed=true]{background:var(--acc);color:var(--on);border-color:
 #sk i{display:block;height:100%;width:0;background:var(--acc);border-radius:3px}
 .ctl{display:flex;gap:4px;align-items:center}.ctl button{border:0;background:transparent;padding:8px;display:grid;place-items:center;line-height:0}
 .ctl button#pp{background:var(--acc);color:var(--on);border-radius:50%;padding:12px}
-.vol{flex-direction:row;align-items:center;gap:6px;width:120px;color:var(--mut)}
-@media(max-width:640px){.vol{display:none}#cv{width:52px;height:52px}.npi{gap:10px}.ctl button{padding:10px}}
+@media(max-width:640px){#cv{width:52px;height:52px}.npi{gap:10px}.ctl button{padding:10px}}
 </style>
 <div class="wrap">
  <header><h1>Shuffle mejorado</h1><button id="out" hidden>Salir</button></header>
@@ -125,7 +124,6 @@ button.ic[aria-pressed=true]{background:var(--acc);color:var(--on);border-color:
    <button id="pp" aria-label="Pausar" title="Pausar o reproducir (espacio)"></button>
    <button id="nx" aria-label="Siguiente" title="Siguiente (→)"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg></button>
   </div>
-  <label class="vol" id="volw" title="Volumen"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z"/></svg><input type="range" id="vol" min="0" max="100" value="50" aria-label="Volumen"></label>
  </div>
 </footer>
 <script>
@@ -461,7 +459,7 @@ async function play(){
 }
 // ---- sonando ahora (y la bolsa: una canción entra cuando lleva 30 segundos) ----
 const IC={play:'<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',pause:'<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>'};
-let P={pos:0,dur:0,t:0,on:false},tintFor='',volDone=0,volOff=0;
+let P={pos:0,dur:0,t:0,on:false},tintFor='';
 const fmt=ms=>{const s=Math.max(0,Math.floor(ms/1e3));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function paint(){const pos=Math.min(P.dur||0,P.pos+(P.on?Date.now()-P.t:0));
  $('pi').style.width=(P.dur?pos/P.dur*100:0)+'%';$('te').textContent=fmt(pos);$('td').textContent=fmt(P.dur);
@@ -486,7 +484,6 @@ async function tick(){
  $('cv').hidden=!img;
  P={pos:j.progress_ms||0,dur:it.duration_ms||0,t:Date.now(),on:isPlaying};paint();
  {const tu=it.album?.images?.at(-2)?.url||img;if(tu!==tintFor)tint(tu)}
- if(!volDone){volDone=1;try{const d=(await api('/me/player'))?.device;$('volw').hidden=volOff||d?.volume_percent==null;if(d?.volume_percent!=null)$('vol').value=d.volume_percent}catch{}}
  $('pp').innerHTML=isPlaying?IC.pause:IC.play;$('pp').setAttribute('aria-label',isPlaying?'Pausar':'Reproducir');
  for(const li of $('q').children)li.classList.toggle('on',li.dataset.id==curId);
  if(!q.length||!isPlaying||j.progress_ms<30000)return;
@@ -503,7 +500,6 @@ $('rd').onclick=run(async()=>{say('');await devices()});
 $('pp').onclick=run(async()=>{await api('/me/player/'+(isPlaying?'pause':'play'),{method:'PUT'});await sleep(500);await tick()});
 $('sk').onclick=e=>{const b=$('sk').getBoundingClientRect();if(P.dur)seekTo((e.clientX-b.left)/b.width*P.dur).catch(x=>say(x.message))};
 $('sk').onkeydown=e=>{if(e.key=='ArrowLeft'||e.key=='ArrowRight'){e.preventDefault();e.stopPropagation();const pos=P.pos+(P.on?Date.now()-P.t:0);seekTo(pos+(e.key=='ArrowRight'?5e3:-5e3)).catch(x=>say(x.message))}};
-let vt;$('vol').oninput=()=>{clearTimeout(vt);vt=setTimeout(()=>api('/me/player/volume?volume_percent='+$('vol').value,{method:'PUT'}).catch(x=>{if(/ 40[34] /.test(x.message)){$('volw').hidden=true;volOff=1;say('Este dispositivo no deja cambiar el volumen desde aquí. Usa el volumen del propio dispositivo.')}else say(x.message)}),250)};
 document.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey||$('np').hidden||e.target.closest('input,select,textarea,button,[role=slider]'))return;
  if(e.key==' '){e.preventDefault();$('pp').click()}else if(e.key=='ArrowRight'){$('nx').click()}else if(e.key=='ArrowLeft'){$('pv').click()}});
