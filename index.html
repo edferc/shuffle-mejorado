@@ -65,6 +65,7 @@ button.ic[aria-pressed=true]{background:var(--acc);color:var(--on);border-color:
      <label>Artista<span class="r"><input type="text" id="aq" placeholder="Nombre del artista"><button id="as">Buscar</button></span></label>
      <select id="ar" aria-label="Artista encontrado" hidden></select>
      <label class="chk"><input type="checkbox" id="nolive" checked>Sin versiones en vivo, remixes, acústicas ni karaoke</label>
+     <label class="chk"><input type="checkbox" id="collab">Incluir colaboraciones (canciones donde sale como invitado)</label>
     </div>
     <label id="lr" hidden>Basado en lo que has escuchado
      <select id="rng"><option value="short_term">Últimas 4 semanas</option><option value="medium_term" selected>Últimos 6 meses</option><option value="long_term">Desde siempre</option></select>
@@ -318,7 +319,7 @@ async function make(){
  const seen=new Set();
  if(pl=='artist'){
   if(!$('ar').value)return say('Busca un artista primero.');
-  try{songs=await loadArtist($('ar').value,$('ar').selectedOptions[0].dataset.n,$('nolive').checked)}
+  try{songs=await loadArtist($('ar').value,$('ar').selectedOptions[0].dataset.n,$('nolive').checked,$('collab').checked)}
   catch(e){return say('No pude leer la discografía de ese artista: '+e.message)}
  }else songs=(await all(`/playlists/${pl}/items?limit=50`)).map(x=>norm(x.item||x.track)).filter(s=>s&&!seen.has(s.id)&&seen.add(s.id));
  if(!songs.length)return say(pl=='artist'?'No encontré canciones de ese artista con esos filtros.':'Esa playlist no tiene canciones que se puedan leer.');
@@ -345,12 +346,19 @@ async function make(){
 }
 // ---- un solo artista: álbumes y de ahí sus canciones ----
 const RXV=/\b(live|en vivo|ao vivo|remix|acoustic|ac[uú]stic[oa]|karaoke|instrumental|demo|unplugged|sped up|slowed)\b/i;
-async function loadArtist(id,name,nolive){
- const ck='art:'+id+':'+(nolive?1:0),c=load(ck,null);
+async function loadArtist(id,name,nolive,collab){
+ const ck='art:'+id+':'+(nolive?1:0)+(collab?'c':''),c=load(ck,null);
  if(c&&Date.now()-c.t<6048e5)return c.songs;
  say('Buscando los álbumes de '+name+'…');
  let albs=(await allTry([`/artists/${id}/albums?include_groups=album,single&limit=50`,`/artists/${id}/albums?include_groups=album,single&limit=10`,`/artists/${id}/albums?limit=10`,`/artists/${id}/albums`])).filter(a=>a&&a.id&&!(nolive&&RXV.test(a.name)));
  albs=[...albs.filter(a=>a.album_group!='single'),...albs.filter(a=>a.album_group=='single')].slice(0,150);
+ if(collab){
+  say('Buscando colaboraciones de '+name+'…');
+  try{
+   const ap=(await allTry([`/artists/${id}/albums?include_groups=appears_on&limit=50`,`/artists/${id}/albums?include_groups=appears_on&limit=10`])).filter(a=>a&&a.id&&!(nolive&&RXV.test(a.name))&&!albs.some(b=>b.id==a.id));
+   albs=[...albs,...ap.slice(0,80)];
+  }catch(e){if(!/ 40[34] /.test(e.message))throw e}
+ }
  const seen=new Set(),out=[];
  for(const[i,a]of albs.entries()){
   if(a.album_group=='single'&&seen.has(clean(a.name)))continue;
@@ -456,7 +464,7 @@ for(const id of ['gap','pct','adv'])$(id).oninput=()=>{vals();saveSet()};
 $('rng').onchange=saveSet;
 $('pl').onchange=()=>{ui();q=[];songs=[];$('play').disabled=$('fillE').disabled=true;draw()};
 const clearQ=()=>{q=[];songs=[];$('play').disabled=$('fillE').disabled=true;draw()};
-$('ar').onchange=$('nolive').onchange=clearQ;
+$('ar').onchange=$('nolive').onchange=$('collab').onchange=clearQ;
 const searchArtist=run(async()=>{
  const n=$('aq').value.trim();if(!n)return say('Escribe el nombre de un artista.');
  say('Buscando…');
