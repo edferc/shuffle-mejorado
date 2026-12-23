@@ -21,7 +21,8 @@ button{cursor:pointer}button:hover:not(:disabled){border-color:var(--acc)}button
 button.p{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:600}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 select{width:100%}
-.r{display:flex;gap:8px;flex-wrap:wrap}.r>select{flex:1}
+.r{display:flex;gap:8px;flex-wrap:wrap}.r>select,.r>input{flex:1}
+label.chk{flex-direction:row;align-items:center;gap:8px}
 label{display:flex;flex-direction:column;gap:6px;font-size:13px}
 .lab{display:flex;justify-content:space-between;gap:8px}.lab output{color:var(--acc);font-weight:600}
 .ends{display:flex;justify-content:space-between;color:var(--mut);font-size:12px}
@@ -60,6 +61,11 @@ button.ic[aria-pressed=true]{background:var(--acc);color:var(--on);border-color:
    <section class="box">
     <h2><i class="n">1</i>Fuente</h2>
     <select id="pl" aria-label="Playlist"></select>
+    <div id="lart" class="col" hidden>
+     <label>Artista<span class="r"><input type="text" id="aq" placeholder="Nombre del artista"><button id="as">Buscar</button></span></label>
+     <select id="ar" aria-label="Artista encontrado" hidden></select>
+     <label class="chk"><input type="checkbox" id="nolive" checked>Sin versiones en vivo, remixes, acústicas ni karaoke</label>
+    </div>
     <label id="lr" hidden>Basado en lo que has escuchado
      <select id="rng"><option value="short_term">Últimas 4 semanas</option><option value="medium_term" selected>Últimos 6 meses</option><option value="long_term">Desde siempre</option></select>
     </label>
@@ -123,6 +129,7 @@ async function token(params){
 async function api(path,opt={}){
  if(Date.now()>load('tok').exp)await token({grant_type:'refresh_token',refresh_token:load('tok').r});
  const r=await fetch('https://api.spotify.com/v1'+path,{...opt,headers:{Authorization:'Bearer '+load('tok').a,'Content-Type':'application/json'}});
+ if(r.status==429&&!opt._r){await sleep(Math.min(10,+r.headers.get('Retry-After')||2)*1e3);return api(path,{...opt,_r:1})}
  const t=await r.text(); let j=null; try{j=JSON.parse(t)}catch{}
  if(!r.ok)throw Error(r.status==429?'Spotify pide esperar un momento (429). Intenta en un minuto.':`Spotify respondió ${r.status} en ${path.split('?')[0]}: ${j?.error?.message||t}`);
  return j;
@@ -272,13 +279,16 @@ function vals(){
  $('vg').textContent=$('gap').value+' canciones';$('vp').textContent=$('pct').value+'%';
  const a=+$('adv').value;$('va').textContent=a<35?'Cercano':a>65?'Aventurero':'Equilibrado';
 }
+const bagKey=()=>$('pl').value=='artist'?'artist:'+($('ar').value||''):$('pl').value;
+const emode=()=>$('pl').value=='artist'&&mode=='Explorar'?'Flow':mode;
 function ui(){
- const d=$('pl').value=='discover';
- $('lm').hidden=$('desc').hidden=d;$('lr').hidden=!d;
- $('lg').hidden=!d&&mode=='Puro';$('lp').hidden=d||mode!='Explorar';$('la').hidden=!d&&mode!='Explorar';
+ const src=$('pl').value,d=src=='discover',a=src=='artist',em=emode();
+ $('lm').hidden=$('desc').hidden=d;$('lr').hidden=!d;$('lart').hidden=!a;
+ $('lm').children[2].hidden=a;
+ $('lg').hidden=a||(!d&&em=='Puro');$('lp').hidden=d||a||em!='Explorar';$('la').hidden=a||(!d&&em!='Explorar');
  $('s2t').textContent=d?'Ajustes':'Modo';
- for(const b of $('lm').children)b.setAttribute('aria-pressed',b.dataset.m==mode);
- $('desc').textContent=MODES[mode];vals();
+ for(const b of $('lm').children)b.setAttribute('aria-pressed',b.dataset.m==em);
+ $('desc').textContent=a?(em=='Flow'?'Las canciones de ese artista con energía parecida, sin repetir hasta que hayan sonado todas.':'Todas las canciones de ese artista al azar, sin repetir hasta que hayan sonado todas.'):MODES[em];vals();
 }
 const saveSet=()=>save('set',{mode,gap:$('gap').value,pct:$('pct').value,adv:$('adv').value,rng:$('rng').value});
 function loadSet(){const s=load('set',{});if(MODES[s.mode])mode=s.mode;for(const k of ['gap','pct','adv','rng'])if(s[k]!=null)$(k).value=s[k]}
@@ -302,17 +312,22 @@ async function makeDiscover(){
 async function make(){
  const pl=$('pl').value; if(!pl)return say('No encontré playlists tuyas. Crea una en Spotify y recarga.');
  if(pl=='discover')return makeDiscover();
+ const key=bagKey(),em=emode();
  say('Leyendo la playlist…');$('play').disabled=true;
  const seen=new Set();
- songs=(await all(`/playlists/${pl}/items?limit=50`)).map(x=>norm(x.item||x.track)).filter(s=>s&&!seen.has(s.id)&&seen.add(s.id));
- if(!songs.length)return say('Esa playlist no tiene canciones que se puedan leer.');
- let played=load('bag:'+pl,[]), bag=songs.filter(s=>!played.includes(s.id));
- if(!bag.length){save('bag:'+pl,[]);bag=songs}
+ if(pl=='artist'){
+  if(!$('ar').value)return say('Busca un artista primero.');
+  try{songs=await loadArtist($('ar').value,$('ar').selectedOptions[0].dataset.n,$('nolive').checked)}
+  catch(e){return say('No pude leer la discografía de ese artista: '+e.message)}
+ }else songs=(await all(`/playlists/${pl}/items?limit=50`)).map(x=>norm(x.item||x.track)).filter(s=>s&&!seen.has(s.id)&&seen.add(s.id));
+ if(!songs.length)return say(pl=='artist'?'No encontré canciones de ese artista con esos filtros.':'Esa playlist no tiene canciones que se puedan leer.');
+ let played=load('bag:'+key,[]), bag=songs.filter(s=>!played.includes(s.id));
+ if(!bag.length){save('bag:'+key,[]);bag=songs}
  let note='',warn='';
- if(mode=='Puro')q=fy(bag).slice(0,100);
+ if(em=='Puro')q=fy(bag).slice(0,100);
  else{
   let pool=fy(bag).slice(0,100);
-  if(mode=='Explorar'){
+  if(em=='Explorar'){
    const want=Math.round(pool.length*$('pct').value/100);
    if(want>0)try{
     const r=await findNew(fy(songs).slice(0,40),want,new Set(songs.map(s=>s.id)),say);
@@ -323,10 +338,32 @@ async function make(){
   warn=await fetchEnergy(pool);
   q=flow(pool,+$('gap').value,energies(),load('last',{}));
  }
- qpl=pl;$('fillE').disabled=mode=='Puro';
+ qpl=key;$('fillE').disabled=em=='Puro';
  say([note,warn&&warn+' Armé la cola sin la energía automática que faltaba.'].filter(Boolean).join(' '));
  draw();$('play').disabled=false;
 }
+// ---- un solo artista: álbumes y de ahí sus canciones ----
+const RXV=/\b(live|en vivo|ao vivo|remix|acoustic|ac[uú]stic[oa]|karaoke|instrumental|demo|unplugged|sped up|slowed)\b/i;
+async function loadArtist(id,name,nolive){
+ const ck='art:'+id+':'+(nolive?1:0),c=load(ck,null);
+ if(c&&Date.now()-c.t<6048e5)return c.songs;
+ say('Buscando los álbumes de '+name+'…');
+ let albs=(await all(`/artists/${id}/albums?include_groups=album,single&limit=50`)).filter(a=>a&&a.id&&!(nolive&&RXV.test(a.name)));
+ albs=[...albs.filter(a=>a.album_group!='single'),...albs.filter(a=>a.album_group=='single')].slice(0,150);
+ const seen=new Set(),out=[];
+ for(const[i,a]of albs.entries()){
+  if(a.album_group=='single'&&seen.has(clean(a.name)))continue;
+  say(`Leyendo la discografía de ${name}… ${i+1} de ${albs.length}`);
+  for(const t of await all(`/albums/${a.id}/tracks?limit=50`)){
+   if(!(t&&t.type=='track'&&!t.is_local&&t.id&&t.artists?.some(x=>x.id==id)))continue;
+   if(nolive&&RXV.test(t.name))continue;
+   const k=clean(t.name);if(!k||seen.has(k))continue;
+   seen.add(k);out.push({id:t.id,uri:t.uri,name:t.name,artist:name});
+  }
+  await sleep(120);
+ }
+ if(out.length)try{save(ck,{t:Date.now(),songs:out})}catch{}
+ return out}
 // ---- me gusta / no me gusta ----
 const TH='<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg>';
 const THUP=TH,THDN=TH.replace('<path','<path transform="rotate(180 12 12)"');
@@ -352,7 +389,7 @@ function rate(s,dir){return run(async()=>{
  }else if(curId==s.id)await api('/me/player/next',{method:'POST'}).catch(()=>{});
 })}
 function draw(){
- const p=load('bag:'+$('pl').value,[]);
+ const p=load('bag:'+bagKey(),[]);
  $('bag').textContent=songs.length?`Bolsa: ${songs.filter(s=>p.includes(s.id)).length} de ${songs.length} ya sonaron.`:'';
  const e=load('energy',{}),au=load('auto',{}),L=load('likes',{}),D=load('dislikes',{});
  $('qe').hidden=q.length>0;
@@ -417,7 +454,19 @@ $('lm').onclick=e=>{const m=e.target.closest('button')?.dataset.m;if(m){mode=m;s
 for(const id of ['gap','pct','adv'])$(id).oninput=()=>{vals();saveSet()};
 $('rng').onchange=saveSet;
 $('pl').onchange=()=>{ui();q=[];songs=[];$('play').disabled=$('fillE').disabled=true;draw()};
-$('reset').onclick=()=>{save('bag:'+$('pl').value,[]);draw();say('Bolsa vacía.')};
+const clearQ=()=>{q=[];songs=[];$('play').disabled=$('fillE').disabled=true;draw()};
+$('ar').onchange=$('nolive').onchange=clearQ;
+const searchArtist=run(async()=>{
+ const n=$('aq').value.trim();if(!n)return say('Escribe el nombre de un artista.');
+ say('Buscando…');
+ const j=await api('/search?'+new URLSearchParams({type:'artist',q:n,limit:5}));
+ const it=(j.artists?.items||[]).filter(Boolean);
+ if(!it.length){$('ar').hidden=true;$('ar').replaceChildren();clearQ();return say('No encontré ese artista.')}
+ $('ar').replaceChildren(...it.map(a=>{const o=new Option(a.name+(a.genres?.[0]?' · '+a.genres[0]:''),a.id);o.dataset.n=a.name;return o}));
+ $('ar').hidden=false;say('');clearQ();
+});
+$('as').onclick=searchArtist;$('aq').onkeydown=e=>{if(e.key=='Enter')searchArtist()};
+$('reset').onclick=()=>{save('bag:'+bagKey(),[]);draw();say('Bolsa vacía.')};
 $('out').onclick=()=>{localStorage.removeItem('tok');location.reload()};
 run(async()=>{
  if(location.hostname!='127.0.0.1'&&location.protocol!='https:')return say('Abre esta página desde su dirección https o desde http://127.0.0.1:8888. Con doble clic o con "localhost" Spotify no deja entrar.');
@@ -434,7 +483,7 @@ run(async()=>{
  loadSet();
  const me=await api('/me');ME=me.id;
  PLS=(await all('/me/playlists?limit=50')).filter(p=>p&&(p.owner?.id==me.id||p.collaborative));
- $('pl').replaceChildren(...PLS.map(p=>new Option(p.name,p.id)),new Option('Descubrir música nueva (sin playlist)','discover'));
+ $('pl').replaceChildren(...PLS.map(p=>new Option(p.name,p.id)),new Option('Un solo artista','artist'),new Option('Descubrir música nueva (sin playlist)','discover'));
  ui();draw();
  await devices();
  tick();setInterval(tick,5000);
