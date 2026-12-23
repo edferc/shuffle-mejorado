@@ -56,7 +56,7 @@ li.off .ti{opacity:.45;text-decoration:line-through}
 .act{display:flex;gap:6px;align-items:center}.act select{width:auto;padding:5px 8px;font-size:13px}
 button.ic{padding:6px 8px;display:grid;place-items:center;line-height:0}
 button.ic[aria-pressed=true]{background:var(--acc);color:var(--on);border-color:var(--acc)}
-#np{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--tint,var(--acc)) 24%,var(--card));border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));transition:background .6s}
+#np{z-index:20;position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--tint,var(--acc)) 24%,var(--card));border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));transition:background .6s}
 .npi{max-width:1000px;margin:auto;display:flex;align-items:center;gap:14px}
 #cv{width:72px;height:72px;border-radius:10px;background:var(--soft);object-fit:cover;flex:none;box-shadow:0 4px 14px #0004}
 .mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
@@ -68,6 +68,32 @@ button.ic[aria-pressed=true]{background:var(--acc);color:var(--on);border-color:
 .ctl{display:flex;gap:4px;align-items:center}.ctl button{border:0;background:transparent;padding:8px;display:grid;place-items:center;line-height:0}
 .ctl button#pp{background:var(--acc);color:var(--on);border-radius:50%;padding:12px}
 @media(max-width:640px){#cv{width:52px;height:52px}.npi{gap:10px}.ctl button{padding:10px}}
+#tabs,#play2,button.mb,#nc{display:none}
+@media(max-width:640px){
+ body{padding-top:16px}
+ #tabs{display:flex;position:sticky;top:0;z-index:4;margin-top:-4px}
+ #tabs button{min-height:44px}
+ body[data-tab=q] #app .col,body[data-tab=set] #qbox{display:none}
+ input[type=text],select{font-size:16px}
+ .box button,.seg button,button.ic{min-height:44px}
+ button.ic,button.rm{min-width:44px}
+ #play2{display:inline-block;min-height:40px;padding:6px 14px}
+ #qbox h2{gap:8px}
+ li{grid-template-columns:26px 20px minmax(0,1fr) auto;gap:8px;padding:10px 6px}
+ button.hd{padding:8px 4px}
+ button.mb{display:grid;place-items:center;border:0;background:transparent;font-size:22px;line-height:1;min-width:44px;padding:0;color:var(--mut)}
+ li .act{display:none;grid-column:1/-1;justify-content:flex-end;flex-wrap:wrap;padding-top:6px}
+ li.open .act{display:flex}
+ li.open button.mb{color:var(--acc)}
+ #np .tx,#np #cv{cursor:pointer}
+ #np.open{top:0;display:flex;padding-top:calc(16px + env(safe-area-inset-top,0px));background:color-mix(in srgb,var(--tint,var(--acc)) 45%,var(--card))}
+ #np.open .npi{flex-direction:column;justify-content:center;align-items:center;gap:24px;width:100%;position:relative}
+ #np.open #cv{width:min(78vw,50vh);height:min(78vw,50vh)}
+ #np.open .mid{width:100%;flex:none}
+ #np.open .tx b{font-size:20px}
+ #np.open .ctl{gap:20px}#np.open #pp{padding:18px}
+ #np.open #nc{display:grid;place-items:center;position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:8px;min-width:44px;min-height:44px;border:0;background:transparent;padding:8px;color:var(--fg)}
+}
 </style>
 <div class="wrap">
  <header><h1>Shuffle mejorado</h1><button id="out" hidden>Salir</button></header>
@@ -77,6 +103,7 @@ button.ic[aria-pressed=true]{background:var(--acc);color:var(--on);border-color:
   <label>Client ID de tu app de Spotify<input type="text" id="cid"></label>
   <div><button class="p" id="go">Entrar con Spotify</button></div>
  </section>
+ <div class="seg" id="tabs" role="tablist" aria-label="Sección"><button role="tab" data-t="set">Ajustes</button><button role="tab" data-t="q">Cola <span id="qn"></span></button></div>
  <div class="grid" id="app" hidden>
   <div class="col">
    <section class="box">
@@ -109,8 +136,8 @@ button.ic[aria-pressed=true]{background:var(--acc);color:var(--on);border-color:
     <p class="m" id="bag"></p>
    </section>
   </div>
-  <section class="box">
-   <h2>Cola<span class="m" id="qs" style="margin-left:auto"></span></h2>
+  <section class="box" id="qbox">
+   <h2>Cola<span class="m" id="qs" style="margin-left:auto"></span><button class="p" id="play2" disabled>Reproducir</button></h2>
    <p class="m" id="qe">Arma la cola y aparece aquí. En las canciones nuevas puedes marcar me gusta o no me gusta: las que te gusten se guardan en tu playlist «Descubrimientos» y las otras no vuelven a salir.</p>
    <ol id="q"></ol>
   </section>
@@ -118,6 +145,7 @@ button.ic[aria-pressed=true]{background:var(--acc);color:var(--on);border-color:
 </div>
 <footer id="np" hidden>
  <div class="npi">
+  <button id="nc" aria-label="Cerrar reproductor"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></button>
   <img id="cv" alt="" hidden>
   <div class="mid">
    <div class="tx"><b id="nt"></b><small id="na"></small></div>
@@ -431,7 +459,7 @@ function rate(s,dir){return run(async()=>{
 const hms=ms=>{const m=Math.round(ms/6e4),h=Math.floor(m/60);return h?`${h} h ${String(m%60).padStart(2,'0')} min`:`${m} min`};
 function queueInfo(){const n=q.length,k=q.filter(s=>s.ms).length,sum=q.reduce((a,s)=>a+(s.ms||0),0);
  $('qs').textContent=n?`${n} canciones`+(sum?` · ${k<n?'al menos ':''}${hms(sum)}`:''):''}
-let wasPlayed=false;
+let wasPlayed=false;const openRow=new Set();
 function edited(){$('play').disabled=!q.length;if(wasPlayed&&q.length)say('Cambiaste la cola. Pulsa «Reproducir en Spotify» para que Spotify use el nuevo orden.')}
 function dragInit(h,li){
  h.onpointerdown=e=>{e.preventDefault();li.classList.add('drag');const ol=$('q');
@@ -450,7 +478,7 @@ function draw(){
  $('bag').textContent=songs.length?`Bolsa: ${songs.filter(s=>p.includes(s.id)).length} de ${songs.length} ya sonaron.`:'';
  const e=load('energy',{}),au=load('auto',{}),L=load('likes',{}),D=load('dislikes',{});
  $('qe').hidden=q.length>0;
- queueInfo();
+ queueInfo();$('qn').textContent=q.length?'('+q.length+')':'';
  $('q').replaceChildren(...q.map((s,i)=>{
   const li=document.createElement('li');li.dataset.id=s.id;
   li.classList.toggle('on',s.id==curId);li.classList.toggle('off',s.id in D);
@@ -472,7 +500,10 @@ function draw(){
   const hd=document.createElement('button');hd.className='hd';hd.title='Arrastra para mover (o usa ↑ ↓)';hd.setAttribute('aria-label','Mover: '+s.name);
   hd.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M9 5h2v2H9zm4 0h2v2h-2zM9 11h2v2H9zm4 0h2v2h-2zM9 17h2v2H9zm4 0h2v2h-2z"/></svg>';
   dragInit(hd,li);
-  li.append(hd,n,d,act);return li}));
+  const mb=document.createElement('button');mb.className='mb';mb.textContent='⋯';mb.setAttribute('aria-label','Más opciones: '+s.name);mb.setAttribute('aria-expanded',openRow.has(s.id));
+  mb.onclick=()=>{openRow.has(s.id)?openRow.delete(s.id):openRow.add(s.id);li.classList.toggle('open',openRow.has(s.id));mb.setAttribute('aria-expanded',openRow.has(s.id))};
+  li.classList.toggle('open',openRow.has(s.id));
+  li.append(hd,n,d,mb,act);return li}));
 }
 async function devices(){
  const d=(await api('/me/player/devices')).devices.filter(x=>x.id);
@@ -506,9 +537,9 @@ async function tick(){
  const it=j?.item;$('np').hidden=!it;
  if(!it){curId=null;return}
  curId=it.linked_from?.id||it.id;isPlaying=!!j.is_playing;
- $('nt').textContent=it.name;
+ wake();$('nt').textContent=it.name;
  $('na').textContent=(it.artists||[]).map(a=>a.name).join(', ')||it.show?.name||'';
- const img=it.album?.images?.at(-1)?.url||'';
+ const img=it.album?.images?.at(-2)?.url||it.album?.images?.at(-1)?.url||'';
  if(img){if($('cv').getAttribute('src')!==img)$('cv').src=img}else $('cv').removeAttribute('src');
  $('cv').hidden=!img;
  P={pos:j.progress_ms||0,dur:it.duration_ms||0,t:Date.now(),on:isPlaying};paint();
@@ -523,13 +554,24 @@ async function tick(){
 }
 const run=f=>async e=>{const b=e?.currentTarget;b?.classList?.add('ld');try{await f()}catch(x){say(x.message)}finally{b?.classList?.remove('ld')}};
 const ctl=(path,method)=>run(async()=>{await api(path,{method});await sleep(500);await tick()});
-$('go').onclick=run(login);$('mk').onclick=run(make);$('play').onclick=run(play);
+$('go').onclick=run(login);const setTab=x=>{document.body.dataset.tab=x;for(const b of $('tabs').children){b.setAttribute('aria-selected',b.dataset.t==x);b.setAttribute('aria-pressed',b.dataset.t==x)}if(innerWidth<=640)scrollTo(0,0)};
+$('tabs').onclick=e=>{const x=e.target.closest('button')?.dataset.t;if(x)setTab(x)};setTab('set');
+$('mk').onclick=run(async()=>{await make();if(q.length)setTab('q')});
+$('play2').onclick=()=>$('play').click();
+new MutationObserver(()=>{$('play2').disabled=$('play').disabled}).observe($('play'),{attributes:true,attributeFilter:['disabled']});$('play').onclick=run(play);
 $('fillE').onclick=run(fillMissing);
 $('rd').onclick=run(async()=>{say('');await devices()});
 $('pp').onclick=run(async()=>{await api('/me/player/'+(isPlaying?'pause':'play'),{method:'PUT'});await sleep(500);await tick()});
 $('sk').onclick=e=>{const b=$('sk').getBoundingClientRect();if(P.dur)seekTo((e.clientX-b.left)/b.width*P.dur).catch(x=>say(x.message))};
 $('sk').onkeydown=e=>{if(e.key=='ArrowLeft'||e.key=='ArrowRight'){e.preventDefault();e.stopPropagation();const pos=P.pos+(P.on?Date.now()-P.t:0);seekTo(pos+(e.key=='ArrowRight'?5e3:-5e3)).catch(x=>say(x.message))}};
+const small=()=>matchMedia('(max-width:640px)').matches;
+const npOpen=v=>{$('np').classList.toggle('open',v);document.body.style.overflow=v?'hidden':''};
+$('cv').onclick=$('nt').onclick=$('na').onclick=()=>{if(small())npOpen(!$('np').classList.contains('open'))};
+$('nc').onclick=()=>npOpen(false);
+let WL=null;async function wake(){try{if(isPlaying&&!WL&&document.visibilityState=='visible'&&navigator.wakeLock){WL=await navigator.wakeLock.request('screen');WL.onrelease=()=>WL=null}else if(!isPlaying&&WL)WL.release()}catch{}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')wake()});
 document.addEventListener('keydown',e=>{
+ if(e.key=='Escape')npOpen(false);
  if(e.ctrlKey||e.metaKey||e.altKey||$('np').hidden||e.target.closest('input,select,textarea,button,[role=slider]'))return;
  if(e.key==' '){e.preventDefault();$('pp').click()}else if(e.key=='ArrowRight'){$('nx').click()}else if(e.key=='ArrowLeft'){$('pv').click()}});
 $('nx').onclick=ctl('/me/player/next','POST');$('pv').onclick=ctl('/me/player/previous','POST');
