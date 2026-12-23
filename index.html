@@ -43,8 +43,12 @@ input[type=range]{width:100%;accent-color:var(--acc);margin:0}
 .seg button{flex:1;border:0;background:transparent;border-radius:9px}
 .seg button[aria-pressed=true]{background:var(--acc);color:var(--on);font-weight:600}
 ol{margin:0;padding:0;list-style:none}
-li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+li{display:grid;grid-template-columns:26px 24px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
 li:first-child{border-top:0}
+li.drag{background:var(--soft);border-radius:10px;box-shadow:0 6px 18px #0004;position:relative;z-index:2}
+button.hd{cursor:grab;touch-action:none;border:0;background:transparent;padding:4px;color:var(--mut);line-height:0;display:grid;place-items:center}
+button.hd:active{cursor:grabbing}
+button.rm{border:0;background:transparent;color:var(--mut);font-size:20px;line-height:1;padding:4px 8px}button.rm:hover:not(:disabled){color:var(--bad);border-color:transparent}
 li.on{background:var(--soft);border-radius:10px;border-top-color:transparent}
 li.off .ti{opacity:.45;text-decoration:line-through}
 .ti{min-width:0;overflow-wrap:anywhere}.ti small{display:block;color:var(--mut)}
@@ -106,7 +110,7 @@ button.ic[aria-pressed=true]{background:var(--acc);color:var(--on);border-color:
    </section>
   </div>
   <section class="box">
-   <h2>Cola</h2>
+   <h2>Cola<span class="m" id="qs" style="margin-left:auto"></span></h2>
    <p class="m" id="qe">Arma la cola y aparece aquí. En las canciones nuevas puedes marcar me gusta o no me gusta: las que te gusten se guardan en tu playlist «Descubrimientos» y las otras no vuelven a salir.</p>
    <ol id="q"></ol>
   </section>
@@ -239,7 +243,7 @@ function flow(pool,gap,energy,last){
  }
  return out}
 // ---- música nueva: recomendaciones filtradas por tu gusto ----
-const norm=t=>t&&t.type=='track'&&!t.is_local&&t.id?{id:t.id,uri:t.uri,name:t.name,artist:t.artists[0]?.name||''}:null;
+const norm=t=>t&&t.type=='track'&&!t.is_local&&t.id?{id:t.id,uri:t.uri,name:t.name,artist:t.artists[0]?.name||'',ms:t.duration_ms||0}:null;
 const FK=['energy','valence','danceability','acousticness','speechiness','instrumentalness','loudness','tempo'];
 const TASTE=['energy','valence','danceability','acousticness'];
 const dist=(a,b)=>Math.hypot(...TASTE.map(k=>(a[k]-b[k])||0),((a.tempo-b.tempo)/200)||0);
@@ -273,7 +277,7 @@ async function recommend(ids,size){
  if(!r.ok)throw Error('ReccoBeats respondió '+r.status+' al pedir recomendaciones.');
  const j=await r.json().catch(()=>null);
  if(!Array.isArray(j?.content))throw Error('ReccoBeats respondió en un formato inesperado.');
- return j.content.map(t=>{const id=t.href?.match(/track\/(\w+)/)?.[1];return id&&{id,uri:'spotify:track:'+id,name:t.trackTitle||t.title||t.name||'Canción',artist:t.artists?.[0]?.name||'',nuevo:true}}).filter(Boolean)}
+ return j.content.map(t=>{const id=t.href?.match(/track\/(\w+)/)?.[1];return id&&{id,uri:'spotify:track:'+id,name:t.trackTitle||t.title||t.name||'Canción',artist:t.artists?.[0]?.name||'',ms:t.durationMs||t.duration_ms||0,nuevo:true}}).filter(Boolean)}
 // Parte de unas canciones semilla, calcula su gusto promedio y devuelve las candidatas más parecidas.
 async function findNew(seedSongs,want,known,progress){
  const liked=Object.values(load('likes',{})),dis=load('dislikes',{}),likedIds=new Set(liked.map(s=>s.id));
@@ -338,6 +342,7 @@ async function makeDiscover(){
  draw();$('play').disabled=false;
 }
 async function make(){
+ wasPlayed=false;
  const pl=$('pl').value; if(!pl)return say('No encontré playlists tuyas. Crea una en Spotify y recarga.');
  if(pl=='discover')return makeDiscover();
  const key=bagKey(),em=emode();
@@ -393,7 +398,7 @@ async function loadArtist(id,name,nolive,collab){
    if(!(t&&t.type=='track'&&!t.is_local&&t.id&&t.artists?.some(x=>x.id==id)))continue;
    if(nolive&&RXV.test(t.name))continue;
    const k=clean(t.name);if(!k||seen.has(k))continue;
-   seen.add(k);out.push({id:t.id,uri:t.uri,name:t.name,artist:name});
+   seen.add(k);out.push({id:t.id,uri:t.uri,name:t.name,artist:name,ms:t.duration_ms||0});
   }
   await sleep(120);
  }
@@ -423,11 +428,29 @@ function rate(s,dir){return run(async()=>{
   catch(e){say(/ 403 /.test(e.message)?'La marqué con me gusta, pero Spotify no me dejó guardarla en tu playlist. Dale Salir, vuelve a entrar y acepta el permiso nuevo.':'La marqué con me gusta, pero no pude guardarla en Spotify: '+e.message)}
  }else if(curId==s.id)await api('/me/player/next',{method:'POST'}).catch(()=>{});
 })}
+const hms=ms=>{const m=Math.round(ms/6e4),h=Math.floor(m/60);return h?`${h} h ${String(m%60).padStart(2,'0')} min`:`${m} min`};
+function queueInfo(){const n=q.length,k=q.filter(s=>s.ms).length,sum=q.reduce((a,s)=>a+(s.ms||0),0);
+ $('qs').textContent=n?`${n} canciones`+(sum?` · ${k<n?'al menos ':''}${hms(sum)}`:''):''}
+let wasPlayed=false;
+function edited(){$('play').disabled=!q.length;if(wasPlayed&&q.length)say('Cambiaste la cola. Pulsa «Reproducir en Spotify» para que Spotify use el nuevo orden.')}
+function dragInit(h,li){
+ h.onpointerdown=e=>{e.preventDefault();li.classList.add('drag');const ol=$('q');
+  const mv=ev=>{
+   if(ev.clientY<90)scrollBy(0,-14);else if(ev.clientY>innerHeight-170)scrollBy(0,14);
+   const el=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('#q li');
+   if(el&&el!==li){const b=el.getBoundingClientRect();ol.insertBefore(li,ev.clientY<b.top+b.height/2?el:el.nextSibling)}};
+  const up=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);li.classList.remove('drag');
+   const m=new Map(q.map(s=>[s.id,s]));q=[...$('q').children].map(x=>m.get(x.dataset.id));edited();draw()};
+  document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up)};
+ h.onkeydown=e=>{if(e.key!='ArrowUp'&&e.key!='ArrowDown')return;e.preventDefault();
+  const i=q.findIndex(s=>s.id==li.dataset.id),j=i+(e.key=='ArrowUp'?-1:1);if(j<0||j>=q.length)return;
+  [q[i],q[j]]=[q[j],q[i]];edited();draw();document.querySelector(`#q li[data-id="${q[j].id}"] .hd`)?.focus()}}
 function draw(){
  const p=load('bag:'+bagKey(),[]);
  $('bag').textContent=songs.length?`Bolsa: ${songs.filter(s=>p.includes(s.id)).length} de ${songs.length} ya sonaron.`:'';
  const e=load('energy',{}),au=load('auto',{}),L=load('likes',{}),D=load('dislikes',{});
  $('qe').hidden=q.length>0;
+ queueInfo();
  $('q').replaceChildren(...q.map((s,i)=>{
   const li=document.createElement('li');li.dataset.id=s.id;
   li.classList.toggle('on',s.id==curId);li.classList.toggle('off',s.id in D);
@@ -443,7 +466,13 @@ function draw(){
   const act=document.createElement('div');act.className='act';act.append(sel);
   if(s.nuevo)for(const[dir,on,lab]of [['up',s.id in L,'Me gusta'],['down',s.id in D,'No me gusta']]){
    const b=document.createElement('button');b.className='ic';b.setAttribute('aria-label',lab+': '+s.name);b.setAttribute('aria-pressed',on);b.innerHTML=dir=='up'?THUP:THDN;b.onclick=rate(s,dir);act.append(b)}
-  li.append(n,d,act);return li}));
+  const rm=document.createElement('button');rm.className='rm';rm.textContent='×';rm.setAttribute('aria-label','Quitar de la cola: '+s.name);rm.title='Quitar de la cola';
+  rm.onclick=()=>{q=q.filter(x=>x!==s);edited();draw()};
+  act.append(rm);
+  const hd=document.createElement('button');hd.className='hd';hd.title='Arrastra para mover (o usa ↑ ↓)';hd.setAttribute('aria-label','Mover: '+s.name);
+  hd.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M9 5h2v2H9zm4 0h2v2h-2zM9 11h2v2H9zm4 0h2v2h-2zM9 17h2v2H9zm4 0h2v2h-2z"/></svg>';
+  dragInit(hd,li);
+  li.append(hd,n,d,act);return li}));
 }
 async function devices(){
  const d=(await api('/me/player/devices')).devices.filter(x=>x.id);
@@ -455,7 +484,7 @@ async function play(){
  await api('/me/player/play?device_id='+encodeURIComponent(id),{method:'PUT',body:JSON.stringify({uris:q.map(s=>s.uri)})});
  await api('/me/player/shuffle?state=false&device_id='+encodeURIComponent(id),{method:'PUT'});
  say('Sonando. Deja esta pestaña abierta para que la bolsa registre lo que escuchas.');
- await sleep(800);tick();
+ wasPlayed=true;await sleep(800);tick();
 }
 // ---- sonando ahora (y la bolsa: una canción entra cuando lleva 30 segundos) ----
 const IC={play:'<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',pause:'<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>'};
@@ -509,8 +538,8 @@ for(const id of ['gap','pct','adv'])$(id).oninput=()=>{vals();saveSet()};
 $('rng').onchange=saveSet;
 $('src').onclick=e=>{const s=e.target.closest('button')?.dataset.s;if(!s||s==srcOf())return;
  $('pl').value=s=='list'?(lastPl||PLS[0]?.id||''):s;$('pl').onchange()};
-$('pl').onchange=()=>{if(srcOf()=='list')lastPl=$('pl').value;ui();q=[];songs=[];$('play').disabled=$('fillE').disabled=true;draw()};
-const clearQ=()=>{q=[];songs=[];$('play').disabled=$('fillE').disabled=true;draw()};
+$('pl').onchange=()=>{if(srcOf()=='list')lastPl=$('pl').value;wasPlayed=false;ui();q=[];songs=[];$('play').disabled=$('fillE').disabled=true;draw()};
+const clearQ=()=>{wasPlayed=false;q=[];songs=[];$('play').disabled=$('fillE').disabled=true;draw()};
 $('ar').onchange=$('nolive').onchange=$('collab').onchange=clearQ;
 const searchArtist=run(async()=>{
  const n=$('aq').value.trim();if(!n)return say('Escribe el nombre de un artista.');
@@ -538,7 +567,7 @@ run(async()=>{
  $('login').hidden=true;$('app').hidden=false;$('out').hidden=false;
  loadSet();
  const me=await api('/me');ME=me.id;
- PLS=(await all('/me/playlists?limit=50')).filter(p=>p&&(p.owner?.id==me.id||p.collaborative));
+ PLS=(await all('/me/playlists?limit=50')).filter(p=>p&&(p.owner?.id==me.id||p.collaborative)).sort((a,b)=>(a.name=='Descubrimientos')-(b.name=='Descubrimientos'));
  $('pl').replaceChildren(...PLS.map(p=>new Option(p.name,p.id)),new Option('Un solo artista','artist'),new Option('Descubrir música nueva (sin playlist)','discover'));
  for(const o of [...$('pl').options].slice(-2))o.hidden=true;lastPl=$('pl').value;
  ui();draw();
