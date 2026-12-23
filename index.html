@@ -2,6 +2,7 @@
 <html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Shuffle mejorado</title>
 <style>
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 :root{color-scheme:light dark;--bg:light-dark(#f3f1fa,#110e1c);--card:light-dark(#fff,#1c172d);--fg:light-dark(#1d1830,#eeeaf9);--mut:light-dark(#675f80,#a59cbf);--line:light-dark(#ddd8ea,#342c4d);--acc:light-dark(#5b35d5,#a68bff);--on:light-dark(#fff,#110e1c);--new:light-dark(#b8327a,#f27bb8);--soft:light-dark(#ece8fb,#2a2244);--bad:light-dark(#c0262d,#ff7a80)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;padding:24px 16px 150px}
@@ -111,21 +112,17 @@ body[data-style=aero]{
  background:linear-gradient(180deg,var(--s1),var(--s2) 40%,var(--s3) 78%,var(--s4)) fixed;
  font-family:"Segoe UI","Trebuchet MS",system-ui,-apple-system,sans-serif}
 body[data-style=aero]::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
- background:
-  radial-gradient(circle at 30% 30%,#fffd,#bff3ff55 45%,#7fd9ff22 70%,#0000 71%) 98% 3%/70px 70px no-repeat,
-  radial-gradient(circle at 30% 30%,#fffd,#bff3ff55 45%,#7fd9ff22 70%,#0000 71%) 1% 88%/54px 54px no-repeat,
-  radial-gradient(circle at 30% 30%,#fffd,#bff3ff55 45%,#7fd9ff22 70%,#0000 71%) 99% 62%/34px 34px no-repeat,
-  radial-gradient(ellipse 70% 60% at 50% 115%,var(--h1),var(--h2) 70%,#0000 71%) 50% 100%/130% 260px no-repeat}
+ background:radial-gradient(ellipse 70% 60% at 50% 115%,var(--h1),var(--h2) 70%,#0000 71%) 50% 100%/130% 260px no-repeat}
 body[data-style=aero] .box,body[data-style=aero] #np,body[data-style=aero] #msg{
  border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
- box-shadow:0 8px 24px var(--glow),inset 0 1px 0 #ffffffcc}
+ box-shadow:0 8px 24px var(--glow),inset 0 1px 0 light-dark(#ffffffcc,#ffffff22)}
 body[data-style=aero] #np{border-radius:18px 18px 0 0;
- background:linear-gradient(180deg,color-mix(in srgb,var(--tint,var(--acc)) 38%,transparent),transparent 85%),var(--card)}
+ background:linear-gradient(180deg,color-mix(in srgb,var(--tint,var(--acc)) 22%,transparent),transparent 90%),var(--card)}
 body[data-style=aero] h1{text-shadow:0 1px 0 light-dark(#fff,#0008);font-weight:600}
 body[data-style=aero] button,body[data-style=aero] select,body[data-style=aero] input[type=text]{border-radius:999px;border:1px solid light-dark(#7ab8d6,#5f9cc4);color:var(--fg)}
 body[data-style=aero] select,body[data-style=aero] input[type=text]{border-radius:12px;background:light-dark(#ffffffd0,#0d2440cc);box-shadow:inset 0 2px 3px #0a5a8a22}
 body[data-style=aero] button{background:linear-gradient(180deg,light-dark(#fff,#3b6f9c) 0%,light-dark(#dff3ff,#2a5a86) 50%,light-dark(#c4e8fa,#21507a) 51%,light-dark(#e9f8ff,#3a76a6) 100%);
- box-shadow:0 2px 6px var(--glow),inset 0 1px 0 #ffffffcc;text-shadow:0 1px 0 light-dark(#fff,#0006)}
+ box-shadow:0 2px 6px var(--glow),inset 0 1px 0 light-dark(#ffffffcc,#ffffff30);text-shadow:0 1px 0 light-dark(#fff,#0006)}
 body[data-style=aero] button.p,body[data-style=aero] .seg button[aria-pressed=true],body[data-style=aero] .src button[aria-pressed=true],body[data-style=aero] button.ic[aria-pressed=true],body[data-style=aero] #pp,body[data-style=aero] button.ar[aria-checked=true]{
  color:#fff;border-color:#1b8a5a;text-shadow:0 -1px 0 #0a5a3a99;
  background:linear-gradient(180deg,#8cf2b0 0%,#2fc47a 50%,#1fa862 51%,#4fe0a0 100%);box-shadow:0 3px 8px #0a6a4a66,inset 0 1px 0 #fffa}
@@ -149,7 +146,7 @@ body[data-style=aero] #cv{border:2px solid #fff;border-radius:12px}
 @media(prefers-reduced-transparency:reduce){body[data-style=aero] .box,body[data-style=aero] #np,body[data-style=aero] #msg{backdrop-filter:none}}
 </style>
 <div class="wrap">
- <header><h1>Shuffle mejorado</h1><div class="r" style="flex-wrap:nowrap;align-items:center"><select id="sty" aria-label="Estilo visual" style="width:auto"><option value="">Estilo clásico</option><option value="aero">Frutiger Aero</option></select><button id="out" hidden>Salir</button></div></header>
+ <header><h1>Shuffle mejorado</h1><div class="r" style="flex-wrap:nowrap;align-items:center"><button id="thm" aria-label="Cambiar entre modo claro y oscuro" style="padding:8px 10px;line-height:0"></button><select id="sty" aria-label="Estilo visual" style="width:auto"><option value="">Estilo clásico</option><option value="aero">Frutiger Aero</option></select><button id="out" hidden>Salir</button></div></header>
  <p class="box" id="msg" role="status"></p>
  <section class="box" id="login">
   <h2>Conectar con Spotify</h2>
@@ -216,6 +213,13 @@ body[data-style=aero] #cv{border:2px solid #fff;border-radius:12px}
 const $=id=>document.getElementById(id), REDIRECT=location.origin+location.pathname.replace(/[^\/]*$/,'');
 const load=(k,d)=>JSON.parse(localStorage.getItem(k))??d, save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 const ERR=/No pude|respondió|[Ee]rror|falló|No encontré|No hay|Escribe|Busca un|Elige|Failed|pide esperar/;
+const SUN='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const MOON='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>';
+const isDark=()=>{const d=document.documentElement.dataset.theme;return d?d=='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+function themeBtn(){const d=isDark();$('thm').innerHTML=d?MOON:SUN;$('thm').title=d?'Modo oscuro (toca para cambiar a claro)':'Modo claro (toca para cambiar a oscuro)'}
+try{const th=localStorage.getItem('theme');if(th)document.documentElement.dataset.theme=JSON.parse(th)}catch{}
+$('thm').onclick=()=>{const n=isDark()?'light':'dark';document.documentElement.dataset.theme=n;try{localStorage.setItem('theme',JSON.stringify(n))}catch{}themeBtn()};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',themeBtn);themeBtn();
 try{document.body.dataset.style=localStorage.getItem('style')?JSON.parse(localStorage.getItem('style')):''}catch{}
 document.getElementById('sty').value=document.body.dataset.style||'';
 document.getElementById('sty').onchange=e=>{document.body.dataset.style=e.target.value;try{localStorage.setItem('style',JSON.stringify(e.target.value))}catch{}};
@@ -652,7 +656,7 @@ const searchArtist=run(async()=>{
  $('arl').replaceChildren(...it.map((a,i)=>{
   const b=document.createElement('button');b.className='ar';b.dataset.id=a.id;b.setAttribute('role','radio');b.onclick=()=>pick(a.id);
   const u=a.images?.at(-2)?.url||a.images?.at(-1)?.url;let ph;
-  if(u){ph=document.createElement('img');ph.src=u;ph.alt='';ph.onerror=()=>ph.replaceWith(ini(a))}else ph=ini(a);
+  if(u){ph=document.createElement('img');ph.className='ph';ph.src=u;ph.alt='';ph.onerror=()=>ph.replaceWith(ini(a))}else ph=ini(a);
   const d=document.createElement('div');d.className='tx2';const nm=document.createElement('b');nm.textContent=a.name;d.append(nm);
   if(a.genres?.length){const g=document.createElement('div');g.className='gs';for(const x of a.genres.slice(0,2)){const e=document.createElement('i');e.textContent=x;g.append(e)}d.append(g)}
   b.append(ph,d);return b}));
