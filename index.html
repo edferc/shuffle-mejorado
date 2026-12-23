@@ -100,9 +100,56 @@ button.ar[aria-checked=true]{background:var(--soft);border-color:var(--acc)}
 .ar .ph{width:56px;height:56px;border-radius:50%;object-fit:cover;flex:none;display:grid;place-items:center;font-weight:700;font-size:20px;color:#fff}
 .ar .tx2{min-width:0}.ar .tx2 b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gs{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px}.gs i{font-style:normal;font-size:11px;border:1px solid var(--line);border-radius:20px;padding:0 8px;color:var(--mut)}
+
+/* ---------- estilo Frutiger Aero (opcional) ---------- */
+body[data-style=aero]{
+ --s1:light-dark(#5ec8ff,#0a1a38);--s2:light-dark(#9be3ff,#17426e);--s3:light-dark(#d9f6e0,#1b5a66);--s4:light-dark(#7fd36b,#14463a);
+ --h1:light-dark(#a6ea7a,#2f8f6a);--h2:light-dark(#4fb83d,#134d3a);
+ --bg:#9be3ff;--card:light-dark(#ffffffb8,#10294acc);--fg:light-dark(#0b3a52,#e6f6ff);--mut:light-dark(#3f6f87,#a5cade);
+ --line:light-dark(#ffffffcc,#ffffff30);--acc:light-dark(#0f8a50,#4fe0a0);--on:#fff;--soft:light-dark(#bfe6f7aa,#2a5f8c88);--new:light-dark(#0a7aa8,#7fd9ff);
+ --trk1:light-dark(#bfe6f7,#1b3f63);--trk2:light-dark(#e8f8ff,#2a5f8c);--glow:light-dark(#0a5a8a33,#00000066);
+ background:linear-gradient(180deg,var(--s1),var(--s2) 40%,var(--s3) 78%,var(--s4)) fixed;
+ font-family:"Segoe UI","Trebuchet MS",system-ui,-apple-system,sans-serif}
+body[data-style=aero]::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+ background:
+  radial-gradient(circle at 30% 30%,#fffd,#bff3ff55 45%,#7fd9ff22 70%,#0000 71%) 98% 3%/70px 70px no-repeat,
+  radial-gradient(circle at 30% 30%,#fffd,#bff3ff55 45%,#7fd9ff22 70%,#0000 71%) 1% 88%/54px 54px no-repeat,
+  radial-gradient(circle at 30% 30%,#fffd,#bff3ff55 45%,#7fd9ff22 70%,#0000 71%) 99% 62%/34px 34px no-repeat,
+  radial-gradient(ellipse 70% 60% at 50% 115%,var(--h1),var(--h2) 70%,#0000 71%) 50% 100%/130% 260px no-repeat}
+body[data-style=aero] .box,body[data-style=aero] #np,body[data-style=aero] #msg{
+ border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+ box-shadow:0 8px 24px var(--glow),inset 0 1px 0 #ffffffcc}
+body[data-style=aero] #np{border-radius:18px 18px 0 0;
+ background:linear-gradient(180deg,color-mix(in srgb,var(--tint,var(--acc)) 38%,transparent),transparent 85%),var(--card)}
+body[data-style=aero] h1{text-shadow:0 1px 0 light-dark(#fff,#0008);font-weight:600}
+body[data-style=aero] button,body[data-style=aero] select,body[data-style=aero] input[type=text]{border-radius:999px;border:1px solid light-dark(#7ab8d6,#5f9cc4);color:var(--fg)}
+body[data-style=aero] select,body[data-style=aero] input[type=text]{border-radius:12px;background:light-dark(#ffffffd0,#0d2440cc);box-shadow:inset 0 2px 3px #0a5a8a22}
+body[data-style=aero] button{background:linear-gradient(180deg,light-dark(#fff,#3b6f9c) 0%,light-dark(#dff3ff,#2a5a86) 50%,light-dark(#c4e8fa,#21507a) 51%,light-dark(#e9f8ff,#3a76a6) 100%);
+ box-shadow:0 2px 6px var(--glow),inset 0 1px 0 #ffffffcc;text-shadow:0 1px 0 light-dark(#fff,#0006)}
+body[data-style=aero] button.p,body[data-style=aero] .seg button[aria-pressed=true],body[data-style=aero] .src button[aria-pressed=true],body[data-style=aero] button.ic[aria-pressed=true],body[data-style=aero] #pp,body[data-style=aero] button.ar[aria-checked=true]{
+ color:#fff;border-color:#1b8a5a;text-shadow:0 -1px 0 #0a5a3a99;
+ background:linear-gradient(180deg,#8cf2b0 0%,#2fc47a 50%,#1fa862 51%,#4fe0a0 100%);box-shadow:0 3px 8px #0a6a4a66,inset 0 1px 0 #fffa}
+body[data-style=aero] button.ar[aria-checked=true] b,body[data-style=aero] button.ar[aria-checked=true] .gs i{color:#fff}
+body[data-style=aero] .seg{background:var(--soft);border-radius:999px;border:1px solid var(--line)}
+body[data-style=aero] .seg button:not([aria-pressed=true]){background:transparent;border-color:transparent;box-shadow:none}
+body[data-style=aero] .src button{border-radius:16px}
+body[data-style=aero] .src button:not([aria-pressed=true]){background:linear-gradient(180deg,light-dark(#ffffffb0,#ffffff22),light-dark(#e4f6ff90,#ffffff10));border-color:var(--line)}
+body[data-style=aero] button.hd,body[data-style=aero] button.rm,body[data-style=aero] button.mb,body[data-style=aero] #msg .x,body[data-style=aero] .ctl button:not(#pp),body[data-style=aero] #nc,body[data-style=aero] button.ar:not([aria-checked=true]){
+ background:transparent;border:0;box-shadow:none;text-shadow:none;border-radius:12px}
+body[data-style=aero] button.ar{border:2px solid transparent;border-radius:14px}
+body[data-style=aero] button.ar[aria-checked=true]{border-color:#1b8a5a}
+body[data-style=aero] #sk,body[data-style=aero] input[type=range]{height:10px;border-radius:6px}
+body[data-style=aero] #sk{background:linear-gradient(180deg,var(--trk1),var(--trk2));border:1px solid light-dark(#9fd2ea,#4a86b3);box-shadow:inset 0 2px 3px #0a5a8a22}
+body[data-style=aero] #sk i{background:linear-gradient(180deg,#8cf2b0,#2fc47a 50%,#1fa862 51%,#4fe0a0)}
+body[data-style=aero] li{border-top-color:var(--line)}
+body[data-style=aero] li.on{background:color-mix(in srgb,var(--acc) 20%,transparent)}
+body[data-style=aero] .n{background:var(--soft)}
+body[data-style=aero] #cv{border:2px solid #fff;border-radius:12px}
+@media(max-width:640px){body[data-style=aero] #np.open{background:linear-gradient(180deg,color-mix(in srgb,var(--tint,var(--acc)) 45%,transparent),transparent),var(--card);backdrop-filter:blur(18px)}}
+@media(prefers-reduced-transparency:reduce){body[data-style=aero] .box,body[data-style=aero] #np,body[data-style=aero] #msg{backdrop-filter:none}}
 </style>
 <div class="wrap">
- <header><h1>Shuffle mejorado</h1><button id="out" hidden>Salir</button></header>
+ <header><h1>Shuffle mejorado</h1><div class="r" style="flex-wrap:nowrap;align-items:center"><select id="sty" aria-label="Estilo visual" style="width:auto"><option value="">Estilo clásico</option><option value="aero">Frutiger Aero</option></select><button id="out" hidden>Salir</button></div></header>
  <p class="box" id="msg" role="status"></p>
  <section class="box" id="login">
   <h2>Conectar con Spotify</h2>
@@ -169,6 +216,9 @@ button.ar[aria-checked=true]{background:var(--soft);border-color:var(--acc)}
 const $=id=>document.getElementById(id), REDIRECT=location.origin+location.pathname.replace(/[^\/]*$/,'');
 const load=(k,d)=>JSON.parse(localStorage.getItem(k))??d, save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 const ERR=/No pude|respondió|[Ee]rror|falló|No encontré|No hay|Escribe|Busca un|Elige|Failed|pide esperar/;
+try{document.body.dataset.style=localStorage.getItem('style')?JSON.parse(localStorage.getItem('style')):''}catch{}
+document.getElementById('sty').value=document.body.dataset.style||'';
+document.getElementById('sty').onchange=e=>{document.body.dataset.style=e.target.value;try{localStorage.setItem('style',JSON.stringify(e.target.value))}catch{}};
 const say=t=>{const m=$('msg');m.className='box'+(t?(ERR.test(t)?' err':/…$/.test(t)?' busy':''):'');m.replaceChildren();if(!t)return;
  const s=document.createElement('span');s.textContent=t;m.append(s);
  if(m.classList.contains('err')){const b=document.createElement('button');b.className='x';b.textContent='×';b.setAttribute('aria-label','Cerrar aviso');b.onclick=()=>say('');m.append(b)}};
